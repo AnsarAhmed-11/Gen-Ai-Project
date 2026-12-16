@@ -26,9 +26,11 @@ export async function login(email, password) {
       password,
     });
     const data = await response.data;
+    console.log("this is response data ",data)
     return data;
   } catch (err) {
-    console.log(err);
+    console.log(er);
+    return err
   }
 }
 

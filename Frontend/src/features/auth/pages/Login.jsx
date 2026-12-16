@@ -13,17 +13,16 @@ const Login = () => {
   const [err, setError] = useState("");
   const login = async (e) => {
     e.preventDefault();
-    await handleLogin(formData.email, formData.password);
-    toast.success("sucessfull login");
+    const res = await handleLogin(formData.email, formData.password);
     router("/");
   };
-  // if (loading) {
-  //   return (
-  //     <main className="h-screen w-screen bg-black flex items-center justify-center text-7xl text-white">
-  //       <h1>Loading......</h1>
-  //     </main>
-  //   );
-  // }
+  if (loading) {
+    return (
+      <main className="h-screen w-screen bg-black flex items-center justify-center text-7xl text-white">
+        <h1>Loading......</h1>
+      </main>
+    );
+  }
   return (
     <div className="flex flex-col justify-center items-center h-screen w-screen bg-[#1C2541] ">
       <form
@@ -67,7 +66,7 @@ const Login = () => {
         )}
         <p className="text-center">
           Already have an account ?{" "}
-          <Link to={"/"} className="text-[#167D8D]">
+          <Link to={"/register"} className="text-[#167D8D]">
             Register
           </Link>
         </p>

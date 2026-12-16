@@ -1,21 +1,11 @@
-import dotenv from "dotenv"
-import mysql from "mysql2/promise";
-dotenv.config()
+import mongoose from "mongoose";
 
-const db = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  port: Number(process.env.DB_PORT || 3306),
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_DATABASE,
-  waitForConnections: true,
-  connectionLimit: 10,
-})
-try {
-  const connection = await db.getConnection();
-  console.log("connected to database");
-  connection.release();
-} catch (err) {
-  console.log("db error :", err);
+async function connectDB() {
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log("connected to db");
+  } catch (err) {
+    console.log("failed to connect DB", err);
+  }
 }
-export default db;
+export default connectDB

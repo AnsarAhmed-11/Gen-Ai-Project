@@ -1,25 +1,20 @@
 import React from "react";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 const Register = () => {
-  const { handleRegister, loading } = useAuth();
+  const { handleRegister, loading, err, serError } = useAuth();
+  const router = useNavigate();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
   });
-  const [err, setError] = useState("");
   const register = async (e) => {
     e.preventDefault();
-    const res = await handleRegister(
-      formData.name,
-      formData.email,
-      formData.password
-    );
-    toast.success("register successfully")
-    router("/")
+    await handleRegister(formData.name, formData.email, formData.password);
+    router("/");
   };
   if (loading) {
     return (
@@ -90,5 +85,5 @@ const Register = () => {
       {err && <div>{err}</div>}
     </div>
   );
-}
+};
 export default Register;

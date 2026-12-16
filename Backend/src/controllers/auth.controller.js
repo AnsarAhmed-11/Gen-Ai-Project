@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { createUser, findByEmail, findById } from "../models/user.model.js";
-
+import userModel from "../models/user.model.js";
+import blackListTokenModel from "../models/blacklistedToken.model.js";
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -14,9 +14,8 @@ const createToken = (id) =>
 
 const userResponse = (user) => ({
   id: user.id,
-  name: user.name,
+  name: user.username,
   email: user.email,
-  profilePic: user.profilePic,
 });
 
 export const registerController = async (req, res) => {
@@ -31,22 +30,28 @@ export const registerController = async (req, res) => {
         .status(400)
         .json({ message: "Password must be at least 6 characters" });
     }
-
-    const normalizedEmail = email.trim().toLowerCase();
-    const existingUsers = await findByEmail(normalizedEmail);
-    if (existingUsers.length > 0) {
-      return res.status(400).json({ message: "Email already exists" });
+    const isUserExists = await userModel.findOne({
+      $or: [{ username }, { email }],
+    });
+    if (isUserExists) {
+      return res.status(400).json({
+        message: "user alerady exists with this email or username",
+      });
     }
-
     const hashedPassword = await bcrypt.hash(password, 10);
-    await createUser(username, normalizedEmail, hashedPassword);
-    const [user] = await findByEmail(normalizedEmail);
-
-    const token = createToken(user.id);
-    res.cookie("jwt", token, cookieOptions);
-
-    return res.status(201).json(userResponse(user));
+    const user = await userModel.create({
+      username,
+      email,
+      password: hashedPassword,
+    });
+    const token = createToken(user._id);
+    const userData = userResponse(user);
+    return res.cookie("token", token, cookieOptions).status(201).json({
+      userData,
+      message: "user created successfully",
+    });
   } catch (error) {
+    console.log(error);
     return res.status(500).json({ message: error.message });
   }
 };
@@ -61,7 +66,7 @@ export const loginController = async (req, res) => {
         .json({ message: "Email and password are required" });
     }
 
-    const [user] = await findByEmail(email.trim().toLowerCase());
+    const user = await userModel.findOne({ email: email.trim().toLowerCase() });
     if (!user) {
       return res.status(400).json({ message: "Invalid credentials" });
     }
@@ -71,35 +76,35 @@ export const loginController = async (req, res) => {
       return res.status(400).json({ message: "Invalid credentials" });
     }
 
-    const token = createToken(user.id);
+    const token = createToken(user._id);
     res.cookie("token", token, cookieOptions);
 
     return res.status(200).json({
       ...userResponse(user),
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message || "catch error of backend controller "});
+    return res
+      .status(500)
+      .json({ message: error.message || "catch error of backend controller " });
   }
 };
 
-export const logoutController = async (_req, res) => {
-  res.clearCookie("jwt", { ...cookieOptions, maxAge: undefined });
+export const logoutController = async (req, res) => {
+  const token = req.cookies.token
+  console.log("user token", token);
+  if (token) await blackListTokenModel.create({ token });
+  res.clearCookie("token", { ...cookieOptions, maxAge: undefined });
   return res.status(200).json({ message: "Logged out successfully" });
 };
 
 export const getMeController = async (req, res) => {
   try {
-    const [user] = await findById(req.user.id);
+    const user = await userModel.findById({ _id: req.user.id });
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-
     return res.status(200).json(userResponse(user));
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
-};
-
-export const checkAuth = (req, res) => {
-  return res.status(200).json(req.user);
 };

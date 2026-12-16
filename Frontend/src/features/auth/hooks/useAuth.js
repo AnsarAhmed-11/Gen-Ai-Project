@@ -3,9 +3,7 @@ import { AuthContext } from "../auth.context";
 import { login, logout, getMe, register } from "../services/auth.api";
 
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-  const { user, setUser, loading, setLoading } = context;
-
+  const { user, setUser, loading, setLoading, err, setError } =useContext(AuthContext);
   const handleLogin = async (email, password) => {
     setLoading(true);
     try {
@@ -13,6 +11,8 @@ export const useAuth = () => {
       setUser(data);
     } catch (err) {
       console.log(err);
+      setError(err);
+      return err;
     } finally {
       setLoading(false);
     }
@@ -24,6 +24,7 @@ export const useAuth = () => {
       const data = await res.data;
       setUser(data);
     } catch (err) {
+      setError(err)
       console.log(err);
     } finally {
       setLoading(false);
