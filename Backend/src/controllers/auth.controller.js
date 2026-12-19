@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import userModel from "../models/user.model.js";
 import blackListTokenModel from "../models/blacklistedToken.model.js";
+import interviewReportModel from "../models/ineterviewReport.model.js";
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -90,7 +91,7 @@ export const loginController = async (req, res) => {
 };
 
 export const logoutController = async (req, res) => {
-  const token = req.cookies.token
+  const token = req.cookies.token;
   console.log("user token", token);
   if (token) await blackListTokenModel.create({ token });
   res.clearCookie("token", { ...cookieOptions, maxAge: undefined });
@@ -103,7 +104,17 @@ export const getMeController = async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-    return res.status(200).json(userResponse(user));
+    const interviewId = await interviewReportModel
+      .findOne({ user: req.user.id })
+      .select("_id");
+    if(!interviewId){
+      return res
+      .status(200)
+      .json({ ...userResponse(user), interviewId:null });
+    }
+    return res
+      .status(200)
+      .json({ ...userResponse(user), interviewId: interviewId });
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }

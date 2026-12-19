@@ -86,7 +86,7 @@ const interviewReportSchema = new mongoose.Schema({
     max: [100, "match score must be less than or equal to 100"],
   },
   technicalQuestions: [technicalQuestionSchema],
-  behaviouralQuestions: [behaviouralQuestionSchema],
+  behavioralQuestions: [behaviouralQuestionSchema],
   skillGaps: [skillGapSchema],
   preparationPlan: [preparationPlanSchema],
   user: {

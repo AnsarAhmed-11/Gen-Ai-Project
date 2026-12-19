@@ -1,6 +1,7 @@
-"use client";
-
 import { useRef, useState } from "react";
+import { useInterview } from "../hooks/useInterview";
+import { useAuth } from "../../auth/hooks/useAuth";
+import toast from "react-hot-toast";
 import {
   Sparkles,
   BriefcaseBusiness,
@@ -19,8 +20,11 @@ import {
   HelpCircle,
   BarChart3,
   Paperclip,
+  LogOut,
 } from "lucide-react";
-
+import { generateInterviewReport } from "../services/interview.api";
+import { useNavigate } from "react-router";
+import {  logout } from "../../auth/services/auth.api";
 const ROLE_PRESETS = {
   mern: {
     label: "MERN Stack Developer",
@@ -78,6 +82,9 @@ const FOCUS_OPTIONS = [
 ];
 
 const Home = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { loading, report, setLoading } = useInterview();
   const [roleTitle, setRoleTitle] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [jobDescription, setJobDescription] = useState("");
@@ -87,7 +94,6 @@ const Home = () => {
   const [feedback, setFeedback] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const resumeInputRef = useRef(null);
-
   const jdReady = jobDescription.trim().length > 0;
   const resumeReady = Boolean(resume);
   const readyCount = (jdReady ? 1 : 0) + (resumeReady ? 1 : 0);
@@ -123,22 +129,32 @@ const Home = () => {
 
   const selectResume = (file) => {
     if (!file) return;
-    const validTypes = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+    const validTypes = [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
     const validExtension = /\.(pdf|doc|docx)$/i.test(file.name);
     if (!validExtension || (file.type && !validTypes.includes(file.type))) {
-      setFeedback({ type: "error", text: "Choose a PDF, DOC, or DOCX resume." });
+      setFeedback({
+        type: "error",
+        text: "Choose a PDF, DOC, or DOCX resume.",
+      });
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setFeedback({ type: "error", text: "Your resume must be 10 MB or smaller." });
+      setFeedback({
+        type: "error",
+        text: "Your resume must be 10 MB or smaller.",
+      });
       return;
     }
     setResume(file);
     setFeedback(null);
   };
 
-  const handleGenerate = (e) => {
-    e.preventDefault();
+  const handleGenerate = async (event) => {
+    event.preventDefault();
     if (!resumeReady || !jdReady) {
       setFeedback({
         type: "error",
@@ -147,12 +163,65 @@ const Home = () => {
       return;
     }
 
-    setFeedback({
-      type: "success",
-      text: "Inputs verified. Connect your backend API to generate the tailored interview report.",
-    });
-  };
+    if (!(resume instanceof File)) {
+      setFeedback({
+        type: "error",
+        text: "Please upload a real resume file instead of using the sample file.",
+      });
+      return;
+    }
 
+    setLoading(true);
+    try {
+      const response = await generateInterviewReport(
+        jobDescription,
+        selfDescription,
+        resume,
+      );
+      const interviewReport = response.interviewReport;
+      if (!interviewReport?._id) {
+        throw new Error("The server did not return an interview report ID.");
+      }
+
+      setReport(interviewReport);
+      toast.success("Interview report generated");
+      navigate(`/interview/${interviewReport._id}`);
+    } catch (error) {
+      console.error(error);
+      setFeedback({
+        type: "error",
+        text:
+          error.response?.data?.message ||
+          "Could not generate the interview report. Please try again.",
+      });
+      setLoading(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const handleLogout = () => {
+    logout();
+    toast.success("logout successfully");
+    navigate("/login");
+  };
+  const handleInterviewData = (e) => {
+    e.stopPropagation();
+    const interviewId = user?.interviewId?._id;
+    if (interviewId == null) {
+      return toast.error("No interview data found yet.");
+    }
+    navigate(`/interview/${interviewId}`);
+  };
+  if (loading) {
+    return (
+      <main className="grid min-h-[60vh] h-screen place-items-center bg-[#271c3d] px-6">
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-5 text-slate-600 shadow-sm">
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
+          <h1 className="font-medium">Loading your interview plan...</h1>
+        </div>
+      </main>
+    );
+  }
   return (
     <div className="min-h-dvh w-full overflow-x-hidden flex flex-col bg-[#13121C] text-[#E4E1EE]">
       {/* Top Navigation Bar */}
@@ -199,6 +268,14 @@ const Home = () => {
             <Zap size={15} />
             Load sample role
           </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2A2933] border border-[#464555] text-xs font-semibold text-[#E4E1EE] hover:bg-[#35343E] transition-colors"
+          >
+            <LogOut size={15} />
+            Logout
+          </button>
         </div>
       </header>
 
@@ -211,13 +288,18 @@ const Home = () => {
           <p className="text-base text-[#C7C4D8] leading-relaxed">
             Pair your resume with the target job description to generate a
             tailored prep brief, role-specific questions, and skill-gap notes.
+            <span
+              className="text-[#5060f5] cursor-pointer"
+              onClick={handleInterviewData}
+            >
+              Get Load Your Interview Data
+            </span>
           </p>
         </section>
 
         <form
           onSubmit={handleGenerate}
           className="grid min-w-0 grid-cols-1 xl:grid-cols-12 gap-4 xl:gap-5 items-stretch xl:h-[min(680px,calc(100dvh_-_330px))] xl:min-h-110"
-          noValidate
         >
           {/* LEFT PANEL: Job Description */}
           <section className="min-w-0 xl:col-span-7 rounded-[20px] bg-[#1B1B24] border border-[#464555] p-4 sm:p-5 flex flex-col gap-3 overflow-hidden">
@@ -305,7 +387,9 @@ const Home = () => {
             </div>
 
             {/* Textarea */}
-            <label htmlFor="jobDescription" className="sr-only">Job description</label>
+            <label htmlFor="jobDescription" className="sr-only">
+              Job description
+            </label>
             <textarea
               id="jobDescription"
               name="jobDescription"
@@ -339,9 +423,9 @@ Responsibilities:
           </section>
 
           {/* RIGHT PANEL: Resume + Self Description + Submit */}
-          <section className="min-w-0 xl:col-span-5 rounded-[20px] bg-[#1B1B24] border border-[#464555] p-4 sm:p-5 flex flex-col gap-4 xl:gap-5 overflow-hidden">
+          <section className="min-w-0 xl:col-span-5 rounded-[20px] bg-[#1B1B24] border border-[#464555] p-4 sm:p-5 flex flex-col gap-4 xl:gap-4 overflow-y-auto">
             {/* Resume Upload */}
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3 shrink-0">
               <header className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 rounded-lg bg-[#424088] text-[#B3B1FF] flex items-center justify-center shrink-0">
@@ -372,13 +456,25 @@ Responsibilities:
               </header>
 
               <div
-                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setIsDragging(false); }}
-                onDrop={(e) => { e.preventDefault(); setIsDragging(false); selectResume(e.dataTransfer.files?.[0]); }}
-                className={`rounded-[14px] border-2 border-dashed bg-[#0E0D16] p-5 sm:p-6 text-center transition-colors ${
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget))
+                    setIsDragging(false);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDragging(false);
+                  selectResume(e.dataTransfer.files?.[0]);
+                }}
+                className={`min-h-33 rounded-[14px] border-2 border-dashed bg-[#0E0D16] px-4 py-4 sm:px-5 flex items-center justify-center text-center transition-colors ${
                   resumeReady
                     ? "border-[#34D399]"
-                    : isDragging ? "border-[#C3C0FF] bg-[#24223A]" : "border-[#464555] hover:border-[#C3C0FF]"
+                    : isDragging
+                      ? "border-[#C3C0FF] bg-[#24223A]"
+                      : "border-[#464555] hover:border-[#C3C0FF]"
                 }`}
               >
                 <input
@@ -393,15 +489,18 @@ Responsibilities:
                 />
 
                 {resume ? (
-                  <div className="flex items-center gap-4 text-left">
+                  <div className="w-full flex items-center gap-3 sm:gap-4 text-left">
                     <div className="w-11 h-11 rounded-lg bg-[#064E3B] text-[#A7F3D0] flex items-center justify-center shrink-0">
                       <FileText size={20} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[15px] font-semibold text-[#E4E1EE] truncate">
+                      <p
+                        className="text-[15px] font-semibold text-[#E4E1EE] truncate"
+                        title={resume.name}
+                      >
                         {resume.name}
                       </p>
-                      <div className="flex items-center gap-2 mt-0.5 text-xs">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs">
                         <span className="font-medium text-[#34D399]">
                           Ready for analysis
                         </span>
@@ -415,17 +514,18 @@ Responsibilities:
                       type="button"
                       onClick={() => {
                         setResume(null);
-                        if (resumeInputRef.current) resumeInputRef.current.value = "";
+                        if (resumeInputRef.current)
+                          resumeInputRef.current.value = "";
                       }}
                       aria-label="Remove resume"
-                      className="w-9 h-9 rounded-lg flex items-center justify-center text-[#C7C4D8] hover:bg-[#2A2933] hover:text-[#FFB4AB] transition-colors"
+                      className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-[#C7C4D8] hover:bg-[#2A2933] hover:text-[#FFB4AB] transition-colors"
                     >
                       <X size={18} />
                     </button>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center gap-2">
-                    <div className="w-12 h-12 rounded-[14px] bg-[#2A2933] text-[#C3C0FF] flex items-center justify-center">
+                  <div className="w-full flex flex-col items-center justify-center gap-2">
+                    <div className="w-10 h-10 rounded-xl bg-[#2A2933] text-[#C3C0FF] flex items-center justify-center">
                       <UploadCloud size={24} />
                     </div>
                     <div>
@@ -449,7 +549,7 @@ Responsibilities:
             </div>
 
             {/* Self Description & Focus Chips */}
-            <div className="min-h-0 flex-1 flex flex-col gap-2.5">
+            <div className="min-h-[180px] xl:min-h-[150px] flex-1 flex flex-col gap-2.5">
               <div>
                 <h2 className="text-lg font-bold text-[#E4E1EE]">
                   Self description
@@ -485,7 +585,9 @@ Responsibilities:
                 })}
               </div>
 
-              <label htmlFor="selfDescription" className="sr-only">Self description and interview focus</label>
+              <label htmlFor="selfDescription" className="sr-only">
+                Self description and interview focus
+              </label>
               <textarea
                 id="selfDescription"
                 name="selfDescription"
@@ -497,7 +599,7 @@ Responsibilities:
             </div>
 
             {/* Readiness & Submit */}
-            <footer className="pt-4 border-t border-[#464555] flex flex-col gap-4">
+            <footer className="pt-3 mt-auto border-t border-[#464555] flex flex-col gap-3 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-4 text-[11px] font-medium">
                   <span

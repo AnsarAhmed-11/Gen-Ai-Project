@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useInterview } from "../../auth/hooks/useInterview.js";
 import { useNavigate, useParams } from "react-router";
-
+import { useInterview } from "../hooks/useInterview.js";
 const NAV_ITEMS = [
   {
     id: "technical",
@@ -117,12 +116,12 @@ const QuestionCard = ({ item, index }) => {
 };
 
 const RoadMapDay = ({ day }) => (
-  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+  <div className="rounded-2xl border border-slate-200 bg-[#191849] p-5 shadow-sm sm:p-6">
     <div className="flex items-start gap-4">
       <span className="shrink-0 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-indigo-700">
         Day {day.day}
       </span>
-      <h3 className="text-base font-semibold leading-6 text-slate-800">
+      <h3 className="text-base font-semibold leading-6 text-[#f7f7f7]">
         {day.focus}
       </h3>
     </div>
@@ -130,9 +129,9 @@ const RoadMapDay = ({ day }) => (
       {day.tasks.map((task, i) => (
         <li
           key={i}
-          className="flex items-start gap-3 text-sm leading-6 text-slate-600"
+          className="flex items-start gap-3 text-sm leading-6 text-white"
         >
-          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1696ff]" />
           {task}
         </li>
       ))}
@@ -148,13 +147,14 @@ const Interview = () => {
 
   useEffect(() => {
     if (interviewId) {
-      getReportById(interviewId);
+      const result = getReportById(interviewId);
+      console.log("result of getReport", result);
     }
   }, [interviewId]);
 
-  if (loading || !report) {
+  if (loading) {
     return (
-      <main className="grid min-h-[60vh] place-items-center bg-slate-50 px-6">
+      <main className="grid min-h-[60 vh] h-screen place-items-center bg-[#1d152e] px-6">
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-5 text-slate-600 shadow-sm">
           <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
           <h1 className="font-medium">Loading your interview plan...</h1>
@@ -162,6 +162,19 @@ const Interview = () => {
       </main>
     );
   }
+  if (!report) {
+    return (
+      <main className="h-screen w-screen bg-[#290415] flex justify-center items-center text-white">
+        <h1 className="text-5xl font-serif font-extrabold">No Content Found</h1>
+      </main>
+    );
+  }
+
+  const technicalQuestions = report.technicalQuestions ?? [];
+  const behavioralQuestions =
+    report.behavioralQuestions ?? report.behaviouralQuestions ?? [];
+  const preparationPlan = report.preparationPlan ?? [];
+  const skillGaps = report.skillGaps ?? [];
 
   const scoreColor =
     report.matchScore >= 80
@@ -171,10 +184,10 @@ const Interview = () => {
         : "score--low";
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-blue-950 px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)_280px]">
         {/* ── Left Nav ── */}
-        <nav className="flex flex-col gap-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 lg:h-fit">
+        <nav className="flex flex-col gap-6 rounded-2xl border border-slate-200 bg-[#02013b] text-white p-4 shadow-sm lg:sticky lg:top-6 lg:h-fit">
           <div className="space-y-2">
             <p className="px-3 pb-1 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
               Sections
@@ -212,19 +225,19 @@ const Interview = () => {
         </nav>
 
         {/* ── Center Content ── */}
-        <main className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
+        <main className="min-w-0 rounded-2xl border border-slate-200 bg-[#02013b] p-5 shadow-sm sm:p-7 lg:p-8">
           {activeNav === "technical" && (
             <section>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                <h2 className="text-2xl font-bold tracking-tight text-white">
                   Technical Questions
                 </h2>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600">
-                  {report.technicalQuestions.length} questions
+                  {technicalQuestions.length} questions
                 </span>
               </div>
               <div className="space-y-4">
-                {report.technicalQuestions.map((q, i) => (
+                {technicalQuestions.map((q, i) => (
                   <QuestionCard key={i} item={q} index={i} />
                 ))}
               </div>
@@ -238,11 +251,11 @@ const Interview = () => {
                   Behavioral Questions
                 </h2>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600">
-                  {report.behavioralQuestions.length} questions
+                  {behavioralQuestions.length} questions
                 </span>
               </div>
               <div className="space-y-4">
-                {report.behavioralQuestions.map((q, i) => (
+                {behavioralQuestions.map((q, i) => (
                   <QuestionCard key={i} item={q} index={i} />
                 ))}
               </div>
@@ -252,15 +265,15 @@ const Interview = () => {
           {activeNav === "roadmap" && (
             <section>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                <h2 className="text-2xl font-bold tracking-tight text-[#e6d4dd]">
                   Preparation Road Map
                 </h2>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600">
-                  {report.preparationPlan.length}-day plan
+                  {preparationPlan.length}-day plan
                 </span>
               </div>
               <div className="space-y-4">
-                {report.preparationPlan.map((day) => (
+                {preparationPlan.map((day) => (
                   <RoadMapDay key={day.day} day={day} />
                 ))}
               </div>
@@ -269,7 +282,7 @@ const Interview = () => {
         </main>
 
         {/* ── Right Sidebar ── */}
-        <aside className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-6 lg:h-fit">
+        <aside className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-[#4b2e83] p-5 shadow-sm lg:sticky lg:top-6 lg:h-fit">
           {/* Match Score */}
           <div className="match-score">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
@@ -296,7 +309,7 @@ const Interview = () => {
               Skill Gaps
             </p>
             <div className="flex flex-wrap gap-2">
-              {report.skillGaps.map((gap, i) => (
+              {skillGaps.map((gap, i) => (
                 <span
                   key={i}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold ${gap.severity === "high" ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200" : gap.severity === "medium" ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200" : "bg-slate-100 text-slate-600 ring-1 ring-slate-200"}`}

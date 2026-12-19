@@ -1,17 +1,18 @@
 import { useContext, useEffect } from "react";
 import { AuthContext } from "../auth.context";
 import { login, logout, getMe, register } from "../services/auth.api";
-
 export const useAuth = () => {
-  const { user, setUser, loading, setLoading, err, setError } =useContext(AuthContext);
+  const { user, setUser, loading, setLoading, err, setError } =
+    useContext(AuthContext);
+
   const handleLogin = async (email, password) => {
     setLoading(true);
     try {
       const data = await login(email, password);
       setUser(data);
     } catch (err) {
-      console.log(err);
       setError(err);
+      console.log("this is login error ",err);
       return err;
     } finally {
       setLoading(false);
@@ -24,7 +25,7 @@ export const useAuth = () => {
       const data = await res.data;
       setUser(data);
     } catch (err) {
-      setError(err)
+      setError(err);
       console.log(err);
     } finally {
       setLoading(false);
@@ -56,5 +57,14 @@ export const useAuth = () => {
     };
     getAndSetUser();
   }, []);
-  return { user, handleLogin, handleRegister, handleLogout, loading };
+
+  return {
+    user,
+    handleLogin,
+    handleRegister,
+    handleLogout,
+    loading,
+    err,
+    setError,
+  };
 };

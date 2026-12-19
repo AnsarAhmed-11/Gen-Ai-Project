@@ -9,7 +9,7 @@ const blackListedTokenSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  },
+  }
 );
 
 const blackListTokenModel = mongoose.model(

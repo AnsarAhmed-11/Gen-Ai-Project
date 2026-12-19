@@ -1,6 +1,5 @@
 import React from "react";
 import { useState } from "react";
-import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 const Register = () => {

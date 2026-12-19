@@ -1,34 +1,33 @@
 import React from "react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import toast from "react-hot-toast";
 import { useAuth } from "../hooks/useAuth";
+import Loading from "../components/Loading";
+import toast from "react-hot-toast";
 const Login = () => {
-  const { loading, handleLogin } = useAuth();
+  const { loading, handleLogin, err, setError } = useAuth();
   const router = useNavigate();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
-  const [err, setError] = useState("");
   const login = async (e) => {
     e.preventDefault();
     const res = await handleLogin(formData.email, formData.password);
+    console.log("response of data",res)
     router("/");
   };
   if (loading) {
     return (
-      <main className="h-screen w-screen bg-black flex items-center justify-center text-7xl text-white">
-        <h1>Loading......</h1>
-      </main>
+      <Loading text="Loading Login Page"/>
     );
   }
+  // console.log("here is error",err)
   return (
-    <div className="flex flex-col justify-center items-center h-screen w-screen bg-[#1C2541] ">
+    <div className="flex flex-col justify-center items-center h-screen w-screen bg-[#1C2541] font-semibold text-white ">
       <form
         onSubmit={login}
         className="flex flex-col justify-around h-90 w-90 bg-[#0B132B] border border-[#536278] rounded-2xl py-1.5 gap-2"
-        noValidate
       >
         <h1 className="text-center text-2xl font-semibold">Login</h1>
         <label htmlFor="email" className="w-fit relative left-3 font-bold">

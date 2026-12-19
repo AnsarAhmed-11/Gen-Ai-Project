@@ -1,7 +1,7 @@
 import { PDFParse } from "pdf-parse";
 import { generateInterviewReport } from "../services/ai.service.js";
 import interviewReportModel from "../models/ineterviewReport.model.js";
-
+import mongoose from "mongoose"
 /**
  *
  * @description generate new interview report on the basis of user self description, resume pdf, self description
@@ -53,6 +53,12 @@ export async function interviewController(req, res) {
 export async function getInterviewReportById(req, res) {
   try {
     const { interviewId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(interviewId)) {
+      return res.status(404).json({
+        message: "Interview report not found",
+        interviewReport: null,
+      });
+    }
     const interviewReport = await interviewReportModel.findOne({
       _id: interviewId,
       user: req.user.id,
@@ -60,14 +66,19 @@ export async function getInterviewReportById(req, res) {
     if (!interviewReport) {
       return res.status(404).json({
         message: "interview Report not found",
+        interviewReport,
       });
     }
-    res.status(200).json({
+    return res.status(200).json({
       message: "interview report fetch successfully",
       interviewReport,
     });
   } catch (err) {
     console.log(err);
+    return res.status(400).json({
+      message: "report not found",
+      interviewReport: null,
+    });
   }
 }
 
@@ -88,3 +99,4 @@ export async function getAllInterviewReportController(req, res) {
     interviewReports,
   });
 }
+
