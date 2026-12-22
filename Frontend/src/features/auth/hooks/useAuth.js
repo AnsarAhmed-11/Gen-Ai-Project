@@ -10,9 +10,12 @@ export const useAuth = () => {
     try {
       const data = await login(email, password);
       setUser(data);
+      return data
     } catch (err) {
       setError(err);
-      console.log("this is login error ",err);
+      const message =
+        err.response?.data?.message || "Invalid email or password";
+      setError(message);
       return err;
     } finally {
       setLoading(false);

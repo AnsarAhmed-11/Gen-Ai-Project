@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useInterview } from "../hooks/useInterview";
-import { useAuth } from "../../auth/hooks/useAuth";
-import toast from "react-hot-toast";
+// import toast from "react-hot-toast";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import {
   Sparkles,
   BriefcaseBusiness,
@@ -21,10 +22,13 @@ import {
   BarChart3,
   Paperclip,
   LogOut,
+  FileChartColumn,
 } from "lucide-react";
 import { generateInterviewReport } from "../services/interview.api";
 import { useNavigate } from "react-router";
-import {  logout } from "../../auth/services/auth.api";
+import { logout } from "../../auth/services/auth.api";
+import NewLoader from "../../auth/components/NewLoader";
+
 const ROLE_PRESETS = {
   mern: {
     label: "MERN Stack Developer",
@@ -73,7 +77,6 @@ Requirements:
 - Fluency in APIs, data pipelines, and iterative UX discovery`,
   },
 };
-
 const FOCUS_OPTIONS = [
   "System design",
   "Behavioral / STAR",
@@ -83,8 +86,7 @@ const FOCUS_OPTIONS = [
 
 const Home = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const { loading, report, setLoading } = useInterview();
+  const { loading, report, setLoading, reports, interviewId } = useInterview();
   const [roleTitle, setRoleTitle] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [jobDescription, setJobDescription] = useState("");
@@ -97,7 +99,6 @@ const Home = () => {
   const jdReady = jobDescription.trim().length > 0;
   const resumeReady = Boolean(resume);
   const readyCount = (jdReady ? 1 : 0) + (resumeReady ? 1 : 0);
-
   const applyPreset = (key) => {
     const preset = ROLE_PRESETS[key];
     if (!preset) return;
@@ -160,6 +161,7 @@ const Home = () => {
         type: "error",
         text: "Please upload your resume and enter a job description before generating.",
       });
+      toast.error("Please upload your resume and enter a job description before generating.")
       return;
     }
 
@@ -168,6 +170,7 @@ const Home = () => {
         type: "error",
         text: "Please upload a real resume file instead of using the sample file.",
       });
+      toast.error("Please upload a real resume file instead of using the sample file.")
       return;
     }
 
@@ -194,6 +197,7 @@ const Home = () => {
           error.response?.data?.message ||
           "Could not generate the interview report. Please try again.",
       });
+      toast.error(error?.response?.data?.message || "something went wrong , please try again");
       setLoading(false);
     } finally {
       setLoading(false);
@@ -204,24 +208,6 @@ const Home = () => {
     toast.success("logout successfully");
     navigate("/login");
   };
-  const handleInterviewData = (e) => {
-    e.stopPropagation();
-    const interviewId = user?.interviewId?._id;
-    if (interviewId == null) {
-      return toast.error("No interview data found yet.");
-    }
-    navigate(`/interview/${interviewId}`);
-  };
-  if (loading) {
-    return (
-      <main className="grid min-h-[60vh] h-screen place-items-center bg-[#271c3d] px-6">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-5 text-slate-600 shadow-sm">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
-          <h1 className="font-medium">Loading your interview plan...</h1>
-        </div>
-      </main>
-    );
-  }
   return (
     <div className="min-h-dvh w-full overflow-x-hidden flex flex-col bg-[#13121C] text-[#E4E1EE]">
       {/* Top Navigation Bar */}
@@ -287,13 +273,8 @@ const Home = () => {
           </h1>
           <p className="text-base text-[#C7C4D8] leading-relaxed">
             Pair your resume with the target job description to generate a
-            tailored prep brief, role-specific questions, and skill-gap notes.
-            <span
-              className="text-[#5060f5] cursor-pointer"
-              onClick={handleInterviewData}
-            >
-              Get Load Your Interview Data
-            </span>
+            tailored prep brief, role-specific questions, and skill-gap
+            notes.{" "}
           </p>
         </section>
 
@@ -669,8 +650,21 @@ Responsibilities:
               <span>Encrypted resume handling</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <HelpCircle size={17} className="text-[#C3C0FF]" />
-              <span>Role-matched question bank</span>
+              {reports.length > 0 &&
+                reports.map((report) => (
+                  <div className="flex flex-row gap-1.5" key={report.id}>
+                    <FileChartColumn size={16} />
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/interview/${report._id}`);
+                      }}
+                    >
+                      <p>{report.id}</p>
+                      {report.title}
+                    </span>
+                  </div>
+                ))}
             </div>
             <div className="flex items-center gap-1.5">
               <BarChart3 size={17} className="text-[#FFB68F]" />
@@ -682,6 +676,7 @@ Responsibilities:
           </span>
         </footer>
       </main>
+      {loading && <NewLoader message={"Building your interview brief"} />}
     </div>
   );
 };

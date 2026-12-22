@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useInterview } from "../hooks/useInterview.js";
+import NotFound from "../../auth/components/NotFound.jsx";
 const NAV_ITEMS = [
   {
     id: "technical",
@@ -66,7 +67,7 @@ const NAV_ITEMS = [
 const QuestionCard = ({ item, index }) => {
   const [open, setOpen] = useState(false);
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-indigo-200 hover:shadow-md">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#3d266b] shadow-sm transition hover:border-indigo-200 hover:shadow-md">
       <div
         className="flex w-full cursor-pointer items-center gap-4 p-5 text-left sm:p-6"
         onClick={() => setOpen((o) => !o)}
@@ -74,7 +75,7 @@ const QuestionCard = ({ item, index }) => {
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-sm font-bold text-indigo-700">
           Q{index + 1}
         </span>
-        <p className="flex-1 text-base font-semibold leading-7 text-slate-800 sm:text-lg">
+        <p className="flex-1 text-base font-semibold leading-7 text-[#e4dfda] sm:text-lg">
           {item.question}
         </p>
         <span
@@ -147,8 +148,7 @@ const Interview = () => {
 
   useEffect(() => {
     if (interviewId) {
-      const result = getReportById(interviewId);
-      console.log("result of getReport", result);
+      getReportById(interviewId);
     }
   }, [interviewId]);
 
@@ -163,11 +163,7 @@ const Interview = () => {
     );
   }
   if (!report) {
-    return (
-      <main className="h-screen w-screen bg-[#290415] flex justify-center items-center text-white">
-        <h1 className="text-5xl font-serif font-extrabold">No Content Found</h1>
-      </main>
-    );
+    return <NotFound />;
   }
 
   const technicalQuestions = report.technicalQuestions ?? [];
@@ -247,7 +243,7 @@ const Interview = () => {
           {activeNav === "behavioral" && (
             <section>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                <h2 className="text-2xl font-bold tracking-tight text-[#d1e2a9]">
                   Behavioral Questions
                 </h2>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600">

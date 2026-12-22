@@ -1,8 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 dotenv.config();
-import { z } from "zod";
-
+import { json, z } from "zod";
+import puppeteer from "puppeteer";
+import {zodToJsonSchema} from "zod-to-json-schema"
 const ai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_GEMINI_API_KEY,
 });
@@ -111,11 +112,11 @@ Job description:
 ${jobDescription}`;
 
   const response = await ai.models.generateContent({
-    model: "gemini-3.5-flash-lite",
+    model: "gemini-3.8-flash-lite",
     contents: prompt,
     config: {
       responseMimeType: "application/json",
-      responseSchema: z.toJSONSchema(interviewReportSchema),
+      responseSchema: zodToJsonSchema(interviewReportSchema),
     },
   });
 
@@ -124,4 +125,41 @@ ${jobDescription}`;
     throw new Error("Gemini returned no generated text");
   }
   return interviewReportSchema.parse(JSON.parse(outputText));
+}
+
+async function generatePdfFromHtmlContent(htmlContent) {
+  const browser = await puppeteer.launch();
+  const page = await browser.newPage();
+  await page.setContent(htmlContent, { waitUntil: "newtworkidle0" });
+  const pdfBuffer = await page.pdf({ format: "A4" });
+  await browser.close();
+  return pdfBuffer;
+}
+
+export async function generateResumePdf(
+  resume,
+  selfDescription,
+  jobDescription,
+) {
+  const resumePdfSchema = z.object({
+    html: z
+      .string()
+      .describe(
+        "The html content of the resume which can be converted into pdf using any library like puppeteer",
+      ),
+  });
+  const prompt = `
+  generate a resume for a candidate with the following detials: Resume ${resume},job description ${jobDescription} and self description ${selfDescription}
+  the format should be a json object with a single field "html" which contain the html content of the resume which can be converted to pdf using any library like puppeteer`;
+  const response = await ai.model.generateContent({
+    models: "gemini-3-flash-preview",
+    content: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: zodToJsonSchema(resumePdfSchema),
+    },
+  });
+  const jsonContent = JSON.parse(response.text);
+  const pdfBuffer = await generatePdfFromHtmlContent(jsonContent.html);
+  return pdfBuffer;
 }

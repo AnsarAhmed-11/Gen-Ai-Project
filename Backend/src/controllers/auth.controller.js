@@ -35,7 +35,7 @@ export const registerController = async (req, res) => {
       $or: [{ username }, { email }],
     });
     if (isUserExists) {
-      return res.status(400).json({
+      return res.status(401).json({
         message: "user alerady exists with this email or username",
       });
     }

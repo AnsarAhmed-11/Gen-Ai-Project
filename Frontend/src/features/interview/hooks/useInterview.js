@@ -3,16 +3,20 @@ import {
   getAllInterviewReports,
   getInterviewreportById,
 } from "../services/interview.api";
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { InterviewContext } from "../interview.context";
+import { useAuth } from "../../auth/hooks/useAuth";
 
 export const useInterview = () => {
   const context = useContext(InterviewContext);
   if (!context) {
-    throw new Error("interviw Context Error");
+    throw new Error("interview Context Error");
   }
   const { loading, setLoading, report, setReport, reports, setReports } =
     context;
+  const { user } = useAuth();
+  const interviewId = user?.interviewId?._id;
+
   const generateReport = async (
     jobDescription,
     selfDescription,
@@ -34,6 +38,7 @@ export const useInterview = () => {
     }
     return response.interviewReport;
   };
+  
   const getReportById = async (interviewId) => {
     setLoading(true);
     let response = null;
@@ -41,13 +46,14 @@ export const useInterview = () => {
       response = await getInterviewreportById(interviewId);
       setReport(response.interviewReport);
     } catch (error) {
-      setLoading(false)
+      setLoading(false);
       console.log(error);
     } finally {
       setLoading(false);
     }
-    return response.interviewReport
+    return response.interviewReport;
   };
+
   const getReports = async () => {
     let response = null;
     try {
@@ -60,6 +66,11 @@ export const useInterview = () => {
     }
     return response.interviewReports;
   };
+  
+  useEffect(() => {
+    getReports();
+  }, []);
+
   return {
     loading,
     setLoading,
@@ -69,5 +80,6 @@ export const useInterview = () => {
     generateReport,
     getReportById,
     getReports,
+    interviewId,
   };
 };

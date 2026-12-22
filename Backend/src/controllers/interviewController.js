@@ -1,7 +1,7 @@
 import { PDFParse } from "pdf-parse";
 import { generateInterviewReport } from "../services/ai.service.js";
 import interviewReportModel from "../models/ineterviewReport.model.js";
-import mongoose from "mongoose"
+import mongoose from "mongoose";
 /**
  *
  * @description generate new interview report on the basis of user self description, resume pdf, self description
@@ -10,7 +10,7 @@ import mongoose from "mongoose"
  */
 export async function interviewController(req, res) {
   try {
-    const resumeFiles = req.file || "hello";
+    const resumeFiles = req.file;
     const { selfDescription, jobDescription } = req.body;
 
     if (!resumeFiles || !selfDescription || !jobDescription) {
@@ -21,6 +21,7 @@ export async function interviewController(req, res) {
     const resumeContent = await new PDFParse({
       data: new Uint8Array(req.file.buffer),
     }).getText();
+
     const interviewReportByAi = await generateInterviewReport(
       resumeContent.text,
       selfDescription,
@@ -39,9 +40,12 @@ export async function interviewController(req, res) {
       message: "interview report generate successfully",
       interviewReport,
     });
-  } catch (error) {
-    console.log(error);
-    return error;
+  } catch (err) {
+    const parsedError = JSON.parse(err?.message);
+    const message = parsedError?.error?.message;
+    return res.status(400).json({
+      message: message,
+    });
   }
 }
 
@@ -99,4 +103,19 @@ export async function getAllInterviewReportController(req, res) {
     interviewReports,
   });
 }
-
+/** 
+ * @description  generate resume pdf from interview report
+ * @access private
+ * @route GET /api/interview/resume/:interviewReportId
+*/
+export async function generateResumePdf(req, res) {
+  const { interviewReportId } = req.params;
+    const isinterviewReportExists=await interviewReportModel.findById({
+      _id:interviewReportId
+    })
+    if(!isinterviewReportExists){
+      return res.status(400).json({
+        message:"no interview report Found"
+      })
+    }
+}
