@@ -92,7 +92,6 @@ export const loginController = async (req, res) => {
 
 export const logoutController = async (req, res) => {
   const token = req.cookies.token;
-  console.log("user token", token);
   if (token) await blackListTokenModel.create({ token });
   res.clearCookie("token", { ...cookieOptions, maxAge: undefined });
   return res.status(200).json({ message: "Logged out successfully" });

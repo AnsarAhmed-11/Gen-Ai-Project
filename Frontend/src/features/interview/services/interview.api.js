@@ -44,3 +44,13 @@ export const getInterviewreportById = async (interviewId) => {
   const data = await response.data;
   return data;
 };
+
+/**
+ * Download the generated resume PDF for an interview report.
+ */
+export const downloadResumePdf = async (interviewId) => {
+  const response = await api.get(`/api/interview/resume/pdf/${interviewId}`, {
+    responseType: "blob",
+  });
+  return response.data;
+};

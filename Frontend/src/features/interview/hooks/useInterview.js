@@ -2,6 +2,7 @@ import {
   generateInterviewReport,
   getAllInterviewReports,
   getInterviewreportById,
+  downloadResumePdf,
 } from "../services/interview.api";
 import { useContext, useEffect } from "react";
 import { InterviewContext } from "../interview.context";
@@ -66,6 +67,18 @@ export const useInterview = () => {
     }
     return response.interviewReports;
   };
+
+  const getResumePdf = async (interviewId) => {
+    const pdfBlob = await downloadResumePdf(interviewId);
+    const downloadUrl = URL.createObjectURL(pdfBlob);
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = `resume_${interviewId}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(downloadUrl);
+  };
   
   useEffect(() => {
     getReports();
@@ -80,6 +93,7 @@ export const useInterview = () => {
     generateReport,
     getReportById,
     getReports,
+    getResumePdf,
     interviewId,
   };
 };

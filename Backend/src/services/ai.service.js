@@ -112,7 +112,7 @@ Job description:
 ${jobDescription}`;
 
   const response = await ai.models.generateContent({
-    model: "gemini-3.8-flash-lite",
+    model: "gemini-2.5-flash",
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -129,11 +129,13 @@ ${jobDescription}`;
 
 async function generatePdfFromHtmlContent(htmlContent) {
   const browser = await puppeteer.launch();
-  const page = await browser.newPage();
-  await page.setContent(htmlContent, { waitUntil: "newtworkidle0" });
-  const pdfBuffer = await page.pdf({ format: "A4" });
-  await browser.close();
-  return pdfBuffer;
+  try {
+    const page = await browser.newPage();
+    await page.setContent(htmlContent, { waitUntil: "networkidle0" });
+    return await page.pdf({ format: "A4", printBackground: true });
+  } finally {
+    await browser.close();
+  }
 }
 
 export async function generateResumePdf(
@@ -151,15 +153,21 @@ export async function generateResumePdf(
   const prompt = `
   generate a resume for a candidate with the following detials: Resume ${resume},job description ${jobDescription} and self description ${selfDescription}
   the format should be a json object with a single field "html" which contain the html content of the resume which can be converted to pdf using any library like puppeteer`;
-  const response = await ai.model.generateContent({
-    models: "gemini-3-flash-preview",
-    content: prompt,
+  
+  const response = await ai.models.generateContent({
+    model: "gemini-2.5-flash",
+    contents: prompt,
     config: {
       responseMimeType: "application/json",
       responseSchema: zodToJsonSchema(resumePdfSchema),
     },
   });
-  const jsonContent = JSON.parse(response.text);
+  const outputText = response.text;
+  if (!outputText) {
+    throw new Error("Gemini returned no resume HTML");
+  }
+
+  const jsonContent = resumePdfSchema.parse(JSON.parse(outputText));
   const pdfBuffer = await generatePdfFromHtmlContent(jsonContent.html);
   return pdfBuffer;
 }

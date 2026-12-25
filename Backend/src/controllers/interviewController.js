@@ -1,5 +1,8 @@
 import { PDFParse } from "pdf-parse";
-import { generateInterviewReport } from "../services/ai.service.js";
+import {
+  generateInterviewReport,
+  generateResumePdf as generateResumePdfService,
+} from "../services/ai.service.js";
 import interviewReportModel from "../models/ineterviewReport.model.js";
 import mongoose from "mongoose";
 /**
@@ -103,19 +106,40 @@ export async function getAllInterviewReportController(req, res) {
     interviewReports,
   });
 }
-/** 
+/**
  * @description  generate resume pdf from interview report
  * @access private
  * @route GET /api/interview/resume/:interviewReportId
-*/
+ */
 export async function generateResumePdf(req, res) {
-  const { interviewReportId } = req.params;
-    const isinterviewReportExists=await interviewReportModel.findById({
-      _id:interviewReportId
-    })
-    if(!isinterviewReportExists){
-      return res.status(400).json({
-        message:"no interview report Found"
-      })
+  try {
+    const { interviewReportId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(interviewReportId)) {
+      return res.status(400).json({ message: "Invalid interview report id" });
     }
+
+    const interviewReport = await interviewReportModel.findOne({
+      _id: interviewReportId,
+      user: req.user.id,
+    });
+    if (!interviewReport) {
+      return res.status(404).json({ message: "Interview report not found" });
+    }
+
+    const { resume, selfDescription, jobDescription } = interviewReport;
+    const resumePdfBuffer = await generateResumePdfService(
+      resume,
+      selfDescription,
+      jobDescription,
+    );
+
+    res.set({
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename=resume_${interviewReportId}.pdf`,
+    });
+    return res.send(resumePdfBuffer);
+  } catch (err) {
+    console.error("Resume PDF generation failed:", err);
+    return res.status(500).json({ message: "Unable to generate resume PDF" });
+  }
 }

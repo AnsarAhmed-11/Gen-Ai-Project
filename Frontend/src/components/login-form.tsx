@@ -15,7 +15,7 @@ import { useNavigate, Link } from "react-router";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import Loading from "@/features/auth/components/Loading";
 import { toast } from "sonner";
-import { Sparkles } from "lucide-react";
+import { Eye, EyeClosed, Sparkles } from "lucide-react";
 
 type LoginFormData = {
   email: string;
@@ -26,21 +26,22 @@ export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const { loading, handleLogin } = useAuth();
   const [formData, setFormData] = useState<LoginFormData>({
     email: "",
     password: "",
   });
-  const { loading, handleLogin, err } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
   const router = useNavigate();
   const login = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const res = await handleLogin(formData.email, formData.password);
-    console.log("This is response",res)
     if (!res) {
-      return toast.error(err || "something went wrong");
+      toast.error("Invalid email or password");
+      return;
     }
+    toast.success("welcome to PrePulse Ai")
     router("/");
-    toast.success("welcome to PrePulse Ai");
   };
   if (loading) {
     return <Loading text="Loading Login Page" />;
@@ -78,7 +79,7 @@ export function LoginForm({
                   required
                 />
               </Field>
-              <Field>
+              <Field className="relative">
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Password</FieldLabel>
                   <Link
@@ -90,14 +91,27 @@ export function LoginForm({
                 </div>
                 <Input
                   id="password"
-                  type="password"
-                  placeholder="hello@$heikh"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="enter your password"
                   onChange={(e: ChangeEvent<HTMLInputElement>) =>
                     setFormData({ ...formData, password: e.target.value })
                   }
                   autoComplete="current-password"
                   required
                 />
+                {showPassword ? (
+                  <Eye
+                    size={16}
+                    className="absolute -right-43 bottom-1 h-6 w-6 cursor-pointer"
+                    onClick={() => setShowPassword(false)}
+                  />
+                ) : (
+                  <EyeClosed
+                    size={16}
+                    className="absolute -right-43 bottom-1 h-4 w-4 cursor-pointer"
+                    onClick={() => setShowPassword(true)}
+                  />
+                )}
               </Field>
               <Field>
                 <Button type="submit">Login</Button>
@@ -162,9 +176,6 @@ export function LoginForm({
         By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
         and <a href="#">Privacy Policy</a>.
       </FieldDescription>
-      {err && <div className="flex justify-center items-center h-8 w-[100%] bg-[#c70000] rounded-3xl border border-red-400">
-        <p className="text-sm text-red-400 text-center">{err}</p>
-        </div>}
     </div>
   );
 }

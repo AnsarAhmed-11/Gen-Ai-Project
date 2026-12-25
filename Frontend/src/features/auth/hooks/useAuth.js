@@ -7,16 +7,17 @@ export const useAuth = () => {
 
   const handleLogin = async (email, password) => {
     setLoading(true);
+    setError("");
+
     try {
       const data = await login(email, password);
       setUser(data);
-      return data
+      return data;
     } catch (err) {
-      setError(err);
       const message =
         err.response?.data?.message || "Invalid email or password";
       setError(message);
-      return err;
+      return null;
     } finally {
       setLoading(false);
     }
@@ -29,7 +30,6 @@ export const useAuth = () => {
       setUser(data);
     } catch (err) {
       setError(err);
-      console.log(err);
     } finally {
       setLoading(false);
     }
